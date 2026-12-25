@@ -30,6 +30,7 @@
 #include <Preferences.h>
 #include <functional>  // 3.0 task #78: std::function for save-form getter
 #include "wb_e3dc.h"
+#include "wb_marstek.h"
 
 // Forward declarations of the 3.0 #78 extracted helpers — defined
 // later in this TU but referenced by the sync handlers above their
@@ -764,6 +765,19 @@ String wb_buildStatusJson() {
     // Gateway firmware version — lets the Add-on / Integration warn on a
     // firmware too old to emit the fields they read (compatibility axis).
     json += "\"gw_fw\":\"" WB_VERSION "\"";
+      json += ",\"marstek_valid\":";
+  json += (wb_marstek::isConnected() ? "true" : "false");
+
+  if (wb_marstek::isConnected()) {
+    json += ",\"marstek_soc\":" + String(wb_marstek::batterySoc());
+    json += ",\"marstek_power\":" + String(wb_marstek::batteryPowerW());
+    json += ",\"marstek_temp\":" + String(wb_marstek::batteryTemp());
+    json += ",\"marstek_capacity\":" + String(wb_marstek::batteryCapacityWh());
+    json += ",\"marstek_rated\":" + String(wb_marstek::ratedCapacityWh());
+    json += ",\"marstek_charged\":" + String(wb_marstek::totalChargedWh());
+    json += ",\"marstek_discharged\":" + String(wb_marstek::totalDischargedWh());
+  }
+
     const auto e3dc = wb_e3dc::getSnapshot();
 
 json += ",\"e3dc_valid\":";
@@ -1374,6 +1388,19 @@ static const char* DASH_BODY_SOURCE = R"HTML(
   </div>
 </div>
 <div class='card'>
+  <h3>Marstek Venus E</h3>
+  <div id='marstek-status'>Verbindung wird geprueft...</div>
+  <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>
+    <div><label>Speicherfuellstand</label><div id='marstek-soc' class='info-value'>--</div></div>
+    <div><label>Batterieleistung</label><div id='marstek-power' class='info-value'>--</div></div>
+    <div><label>Temperatur</label><div id='marstek-temp' class='info-value'>--</div></div>
+    <div><label>Restkapazitaet</label><div id='marstek-capacity' class='info-value'>--</div></div>
+    <div><label>Gesamtkapazitaet</label><div id='marstek-rated' class='info-value'>--</div></div>
+    <div><label>Geladene Energie</label><div id='marstek-charged' class='info-value'>--</div></div>
+    <div><label>Abgegebene Energie</label><div id='marstek-discharged' class='info-value'>--</div></div>
+  </div>
+</div>
+<div class='card'>
   <div id='sg' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>
     <div><label>Status</label><div id='v-st' class='info-value'>--</div></div>
     <div><label>Charging Power</label><div id='v-pw' class='info-value'>--</div></div>
@@ -1630,6 +1657,27 @@ async function updateE3DC() {
     });
     if (!response.ok) throw new Error('HTTP');
     const d = await response.json();
+    document.getElementById('marstek-status').textContent =
+      d.marstek_valid ? 'Marstek verbunden' : 'Keine aktuellen Daten';
+
+    const marstekUnits = {
+      soc: ' %',
+      power: ' W',
+      temp: ' °C',
+      capacity: ' Wh',
+      rated: ' Wh',
+      charged: ' Wh',
+      discharged: ' Wh'
+    };
+
+    Object.keys(marstekUnits).forEach(function(k) {
+      const v = d['marstek_' + k];
+      document.getElementById('marstek-' + k).textContent =
+        d.marstek_valid && Number.isFinite(v)
+          ? v + marstekUnits[k]
+          : '--';
+    });
+
 
     document.getElementById('e3dc-status').textContent =
       d.e3dc_valid ? 'E3/DC verbunden' : 'Keine aktuellen Daten';
@@ -1642,6 +1690,15 @@ async function updateE3DC() {
           : '--';
     });
   } catch (e) {
+       document.getElementById('marstek-status').textContent =
+      'Verbindung unterbrochen';
+
+    ['soc', 'power', 'temp', 'capacity', 'rated',
+     'charged', 'discharged'].forEach(function(k) {
+      document.getElementById('marstek-' + k).textContent = '--';
+    });
+
+
     document.getElementById('e3dc-status').textContent =
       'Verbindung unterbrochen';
     fields.forEach(function(k) {
