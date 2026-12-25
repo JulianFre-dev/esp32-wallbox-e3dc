@@ -24,7 +24,7 @@
 #include "bapi.h"
 #include "wb_failsafe.h"
 #include <ArduinoJson.h>
-
+#include "wb_e3dc.h"
 // ---- Polling timers ----
 // Phase 2 (rc16): periodic BAPI polling moved into the BLE task. Only
 // publishGatewayInfo() — pure WiFi/diag data, no BLE — stays here.
@@ -306,6 +306,7 @@ static void publishGatewayInfo() {
 void setup() {
     Serial.begin(115200);
     delay(500);
+    wb_e3dc::begin();
 
     // Smart rollback — don't validate until WiFi connects successfully
     // If firmware is broken and can't connect, bootloader reverts after 3 failed boots
@@ -530,6 +531,7 @@ void setup() {
 }
 
 void loop() {
+    wb_e3dc::tick();
     // Loop-iteration gap tracker — see g_loopMaxMs in wb_web.cpp.
     // First iteration's gap is meaningless (no prior timestamp), so
     // skip it via the !=0 check. Unsigned arithmetic handles millis()

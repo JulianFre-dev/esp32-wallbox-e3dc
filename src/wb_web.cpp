@@ -29,6 +29,7 @@
 #include <esp_task_wdt.h>
 #include <Preferences.h>
 #include <functional>  // 3.0 task #78: std::function for save-form getter
+#include "wb_e3dc.h"
 
 // Forward declarations of the 3.0 #78 extracted helpers — defined
 // later in this TU but referenced by the sync handlers above their
@@ -758,11 +759,23 @@ String wb_buildStatusJson() {
     // with headroom for the longer chg_* string fields that show up
     // on a fully-paired charger.
     String json;
-    json.reserve(1024);
+    json.reserve(1536);
     json = "{";
     // Gateway firmware version — lets the Add-on / Integration warn on a
     // firmware too old to emit the fields they read (compatibility axis).
     json += "\"gw_fw\":\"" WB_VERSION "\"";
+    const auto e3dc = wb_e3dc::getSnapshot();
+
+json += ",\"e3dc_valid\":";
+json += (e3dc.valid ? "true" : "false");
+
+if (e3dc.valid) {
+  json += ",\"e3dc_pv\":" + String(e3dc.pv);
+  json += ",\"e3dc_battery\":" + String(e3dc.battery);
+  json += ",\"e3dc_house\":" + String(e3dc.house);
+  json += ",\"e3dc_grid\":" + String(e3dc.grid);
+  json += ",\"e3dc_soc\":" + String(e3dc.soc);
+}
     // Build target (PlatformIO env name, e.g. "esp32s3") — matches the release
     // binary asset suffix so the HA integration's Update entity fetches the right
     // .bin for OTA. See scripts/version.py (WB_BOARD).
@@ -1349,7 +1362,17 @@ static const char* DASH_BODY_SOURCE = R"HTML(
     <span id='pf-session-label' style='color:var(--text2)'>Since plugged in</span><span id='pf-session' style='font-weight:600;font-variant-numeric:tabular-nums'>--</span>
   </div>
 </div>
-
+<div class='card'>
+  <h3>E3/DC - Energiemanagement</h3>
+  <div id='e3dc-status'>Verbindung wird geprueft...</div>
+  <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>
+    <div><label>PV-Produktion</label><div id='e3dc-pv' class='info-value'>--</div></div>
+    <div><label>Hausverbrauch</label><div id='e3dc-house' class='info-value'>--</div></div>
+    <div><label>Netzleistung</label><div id='e3dc-grid' class='info-value'>--</div></div>
+    <div><label>Batterieleistung</label><div id='e3dc-battery' class='info-value'>--</div></div>
+    <div><label>Speicherfuellstand</label><div id='e3dc-soc' class='info-value'>--</div></div>
+  </div>
+</div>
 <div class='card'>
   <div id='sg' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>
     <div><label>Status</label><div id='v-st' class='info-value'>--</div></div>
@@ -1598,6 +1621,37 @@ function updateChargeReminder(s){
 loadNotifs();setInterval(loadNotifs,60000);
 updateBleHealth();setInterval(updateBleHealth,15000);
 loadNextChargeScheds();setInterval(loadNextChargeScheds,600000);  // schedules for the local next-charge calc; refresh slowly
+async function updateE3DC() {
+  const fields = ['pv', 'house', 'grid', 'battery', 'soc'];
+  try {
+    const response = await fetch('/api/status', {
+      cache: 'no-store',
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!response.ok) throw new Error('HTTP');
+    const d = await response.json();
+
+    document.getElementById('e3dc-status').textContent =
+      d.e3dc_valid ? 'E3/DC verbunden' : 'Keine aktuellen Daten';
+
+    fields.forEach(function(k) {
+      const v = d['e3dc_' + k];
+      document.getElementById('e3dc-' + k).textContent =
+        d.e3dc_valid && Number.isFinite(v)
+          ? v + (k === 'soc' ? ' %' : ' W')
+          : '--';
+    });
+  } catch (e) {
+    document.getElementById('e3dc-status').textContent =
+      'Verbindung unterbrochen';
+    fields.forEach(function(k) {
+      document.getElementById('e3dc-' + k).textContent = '--';
+    });
+  } finally {
+    setTimeout(updateE3DC, 3000);
+  }
+}
+updateE3DC();
 </script>
 </div>
 )HTML";
