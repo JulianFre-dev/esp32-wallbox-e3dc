@@ -830,7 +830,7 @@ if (e3dc.valid) {
     // solar-native pickers off this explicit flag instead of proxying off
     // the power-meter's presence. True once g_ecos returns a valid object.
     json += ",\"eco_smart\":" + String(wallboxBLE.ecoSmartPresent() ? "true" : "false");
-    // Whether a vehicle is plugged in (r_dat.st-based, see carConnected()).
+    // Whether a Fahrzeug is plugged in (r_dat.st-based, see carConnected()).
     // Surfaces a real cable signal — NB sta_connected below is the gateway's
     // own network link, not the car. null until the first status poll after
     // boot or a reconnect (wb_car_state.h).
@@ -1361,46 +1361,73 @@ static const char* DASH_BODY_SOURCE = R"HTML(
 <div id='notif-modal' style='display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:300;align-items:center;justify-content:center;padding:16px' onclick='if(event.target===this)this.style.display=\"none\"'><div id='notif-modal-inner' style='background:var(--card);border-radius:12px;max-width:480px;width:100%;max-height:80vh;overflow:auto;padding:16px'></div></div>
 
 <div class='card' id='card-powerflow'>
-  <div class='card-header'><span class='card-icon'>&#x26A1;</span><h2 style='margin:0;font-size:1em'>Energy Flow</h2></div>
-  <svg viewBox='0 0 320 196' style='display:block;width:100%;max-width:320px;margin:0 auto' role='img' aria-label='Live energy flow Solar and Grid to Vehicle'>
+  <div class='card-header'><span class='card-icon'>&#x26A1;</span><h2 style='margin:0;font-size:1em'>Energiefluss</h2></div>
+  <svg viewBox='0 0 320 196' style='display:block;width:100%;max-width:320px;margin:0 auto' role='img' aria-label='Live Energiefluss Solar and grid to Fahrzeug'>
     <path id='pf-guide-solar' d='M160,74 C160,116 214,122 246,130' fill='none' stroke='var(--border)' stroke-width='2' stroke-dasharray='5 4'/>
     <line x1='76' y1='140' x2='244' y2='140' stroke='var(--border)' stroke-width='2' stroke-dasharray='5 4'/>
     <path id='pf-solar-line' d='M160,74 C160,116 214,122 246,130' fill='none' stroke='#f59e0b' stroke-width='3.5' stroke-dasharray='9 6' stroke-dashoffset='0' style='opacity:0;transition:opacity .3s'/>
     <line id='pf-grid-line' x1='76' y1='140' x2='244' y2='140' stroke='var(--primary)' stroke-width='3.5' stroke-dasharray='9 6' stroke-dashoffset='0' style='opacity:0;transition:opacity .3s'/>
     <text id='pf-live' x='158' y='112' text-anchor='middle' font-size='12' fill='var(--text)' font-weight='700'></text>
     <g id='pf-node-solar'><circle cx='160' cy='44' r='30' fill='rgba(245,158,11,.10)' stroke='#f59e0b' stroke-width='1.6'/><text x='160' y='42' text-anchor='middle' font-size='18' style='-webkit-user-select:none;user-select:none'>&#x2600;&#xFE0F;</text><text id='pf-solar-kwh' x='160' y='58' text-anchor='middle' font-size='11' fill='var(--text)' font-weight='700'>--</text><text x='160' y='88' text-anchor='middle' font-size='11' fill='var(--text2)' font-weight='500'>Solar</text></g>
-    <g><circle cx='46' cy='140' r='30' fill='var(--elevated)' stroke='var(--primary)' stroke-width='1.6'/><text x='46' y='136' text-anchor='middle' font-size='18' style='-webkit-user-select:none;user-select:none'>&#x1F50C;</text><text id='pf-grid-kwh' x='46' y='156' text-anchor='middle' font-size='11' fill='var(--text)' font-weight='700'>--</text><text x='46' y='186' text-anchor='middle' font-size='11' fill='var(--text2)' font-weight='500'>Grid</text></g>
-    <g><circle cx='274' cy='140' r='32' fill='var(--elevated)' stroke='var(--border)' stroke-width='1.6'/><text x='274' y='128' text-anchor='middle' font-size='20' style='-webkit-user-select:none;user-select:none'>&#x1F697;</text><g id='pf-battery' transform='translate(263,138)'><rect x='0' y='0' width='22' height='7' rx='1.2' fill='var(--surface)' stroke='var(--text3)' stroke-width='.7'/><rect x='22' y='2' width='1.6' height='3' fill='var(--text3)'/><rect id='pf-batt-1' x='1.6' y='1.5' width='5.5' height='4' rx='.5' fill='var(--success)' opacity='0'/><rect id='pf-batt-2' x='8.4' y='1.5' width='5.5' height='4' rx='.5' fill='var(--success)' opacity='0'/><rect id='pf-batt-3' x='15.2' y='1.5' width='5.5' height='4' rx='.5' fill='var(--success)' opacity='0'/></g><text id='pf-car-kwh' x='274' y='156' text-anchor='middle' font-size='11' fill='var(--text)' font-weight='700'>--</text><text id='pf-plugin' x='274' y='156' text-anchor='middle' font-size='10' fill='var(--accent)' font-weight='700' style='display:none'>Plug in</text><text id='pf-car-label' x='274' y='186' text-anchor='middle' font-size='11' fill='var(--text2)' font-weight='500'>Vehicle</text></g>
+    <g><circle cx='46' cy='140' r='30' fill='var(--elevated)' stroke='var(--primary)' stroke-width='1.6'/><text x='46' y='136' text-anchor='middle' font-size='18' style='-webkit-user-select:none;user-select:none'>&#x1F50C;</text><text id='pf-grid-kwh' x='46' y='156' text-anchor='middle' font-size='11' fill='var(--text)' font-weight='700'>--</text><text x='46' y='186' text-anchor='middle' font-size='11' fill='var(--text2)' font-weight='500'>Netzbezug</text></g>
+    <g><circle cx='274' cy='140' r='32' fill='var(--elevated)' stroke='var(--border)' stroke-width='1.6'/><text x='274' y='128' text-anchor='middle' font-size='20' style='-webkit-user-select:none;user-select:none'>&#x1F697;</text><g id='pf-battery' transform='translate(263,138)'><rect x='0' y='0' width='22' height='7' rx='1.2' fill='var(--surface)' stroke='var(--text3)' stroke-width='.7'/><rect x='22' y='2' width='1.6' height='3' fill='var(--text3)'/><rect id='pf-batt-1' x='1.6' y='1.5' width='5.5' height='4' rx='.5' fill='var(--success)' opacity='0'/><rect id='pf-batt-2' x='8.4' y='1.5' width='5.5' height='4' rx='.5' fill='var(--success)' opacity='0'/><rect id='pf-batt-3' x='15.2' y='1.5' width='5.5' height='4' rx='.5' fill='var(--success)' opacity='0'/></g><text id='pf-car-kwh' x='274' y='156' text-anchor='middle' font-size='11' fill='var(--text)' font-weight='700'>--</text><text id='pf-plugin' x='274' y='156' text-anchor='middle' font-size='10' fill='var(--accent)' font-weight='700' style='display:none'>Bitte anschließen</text><text id='pf-car-label' x='274' y='186' text-anchor='middle' font-size='11' fill='var(--text2)' font-weight='500'>Fahrzeug</text></g>
   </svg>
   <div style='display:flex;justify-content:space-between;font-size:.85em;padding:10px 14px 4px;border-top:1px solid var(--border);margin-top:8px'>
-    <span id='pf-session-label' style='color:var(--text2)'>Since plugged in</span><span id='pf-session' style='font-weight:600;font-variant-numeric:tabular-nums'>--</span>
+    <span id='pf-session-label' style='color:var(--text2)'>Seit Ladeanschluss</span><span id='pf-session' style='font-weight:600;font-variant-numeric:tabular-nums'>--</span>
   </div>
 </div>
 <div class='card'>
-  <h3>E3/DC - Energiemanagement</h3>
-  <div id='e3dc-status'>Verbindung wird geprueft...</div>
+  <h3>Gesamtspeicher</h3>
+  <div id='total-status' style='margin-bottom:16px'>Verbindung wird geprüft...</div>
+  <div id='total-soc' class='info-value'>--</div>
+  <div style='background:#444;border-radius:8px;height:18px;overflow:hidden;margin-top:8px'>
+    <div id='total-soc-bar' style='width:0%;height:100%;background:#888;transition:width .5s,background .5s'></div>
+  </div>
+  <div id='total-soc-info' style='margin-top:5px;font-size:13px'>--</div>
+  <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:16px'>
+    <div><label>E3/DC</label><div id='total-e3dc' class='info-value'>--</div></div>
+    <div><label>Marstek</label><div id='total-marstek' class='info-value'>--</div></div>
+    <div><label>Freie Speicherkapazität</label><div id='total-free' class='info-value'>--</div></div>
+  </div>
+</div>
+<div class='card'>
+  <h3>E3/DC</h3>
+  <div id='e3dc-status' style='margin-bottom:16px'>Verbindung wird geprüft...</div>
   <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>
     <div><label>PV-Produktion</label><div id='e3dc-pv' class='info-value'>--</div></div>
     <div><label>Hausverbrauch</label><div id='e3dc-house' class='info-value'>--</div></div>
     <div><label>Netzleistung</label><div id='e3dc-grid' class='info-value'>--</div></div>
     <div><label>Batterieleistung</label><div id='e3dc-battery' class='info-value'>--</div></div>
-    <div><label>Speicherfuellstand</label><div id='e3dc-soc' class='info-value'>--</div></div>
+    <div><label>Speicherfüllstand</label><div id='e3dc-soc' class='info-value'>--</div></div>
+    <div style='grid-column:1/-1'>
+  <div style='background:#444;border-radius:8px;height:18px;overflow:hidden'>
+    <div id='e3dc-soc-bar' style='width:0%;height:100%;background:#888;transition:width .5s,background .5s'></div>
+  </div>
+  <div id='e3dc-soc-info' style='margin-top:5px;font-size:13px'>--</div>
+</div>
   </div>
 </div>
 <div class='card'>
-  <h3>Marstek Venus E</h3>
-  <div id='marstek-status'>Verbindung wird geprueft...</div>
+  <h3>Marstek Venus E 3.0</h3>
+  <div id='marstek-status' style='margin-bottom:16px'>Verbindung wird geprüft...</div>
   <div style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>
-    <div><label>Speicherfuellstand</label><div id='marstek-soc' class='info-value'>--</div></div>
+    <div><label>Speicherfüllstand</label><div id='marstek-soc' class='info-value'>--</div></div>
+    <div style='grid-column:1/-1'>
+  <div style='background:#444;border-radius:8px;height:18px;overflow:hidden'>
+    <div id='marstek-soc-bar' style='width:0%;height:100%;background:#888;transition:width .5s,background .5s'></div>
+  </div>
+  <div id='marstek-soc-info' style='margin-top:5px;font-size:13px'>--</div>
+</div>
     <div><label>Batterieleistung</label><div id='marstek-power' class='info-value'>--</div></div>
     <div><label>Temperatur</label><div id='marstek-temp' class='info-value'>--</div></div>
-    <div><label>Restkapazitaet</label><div id='marstek-capacity' class='info-value'>--</div></div>
-    <div><label>Gesamtkapazitaet</label><div id='marstek-rated' class='info-value'>--</div></div>
+    <div><label>Restkapazität</label><div id='marstek-capacity' class='info-value'>--</div></div>
+    <div><label>Gesamtkapazität</label><div id='marstek-rated' class='info-value'>--</div></div>
     <div><label>Geladene Energie</label><div id='marstek-charged' class='info-value'>--</div></div>
     <div><label>Abgegebene Energie</label><div id='marstek-discharged' class='info-value'>--</div></div>
   </div>
 </div>
 <div class='card'>
+<h3>Wallbox Pulsar</h3>
   <div id='sg' style='display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px'>
     <div><label>Status</label><div id='v-st' class='info-value'>--</div></div>
     <div><label>Charging Power</label><div id='v-pw' class='info-value'>--</div></div>
@@ -1445,17 +1472,17 @@ var CHARGER_TZ='UTC';try{CHARGER_TZ=Intl.DateTimeFormat().resolvedOptions().time
 fetch('/api/command?action=bapi&met=g_tzn&par=null',{signal:AbortSignal.timeout(8000)}).then(function(r){return r.json()}).then(function(d){if(d.r&&d.r.timezone)CHARGER_TZ=d.r.timezone}).catch(function(){});
 function _setText(id,txt){var el=document.getElementById(id);if(el)el.textContent=txt}
 function _setNum(id,val,suffix,fmt){if(typeof val!=='number'||isNaN(val))return;var el=document.getElementById(id);if(!el)return;el.textContent=(fmt?fmt(val):val)+(suffix||'')}
-// Energy Flow card: Solar + Grid -> Vehicle, HA-style triangle, LIVE POWER.
-// Nodes show instantaneous kW: Vehicle = charging_power (r_lse) / r_dat cp;
-// Grid = live house/grid power from the r_dca meter (p1+p2+p3); Solar = live
+// Energiefluss card: Solar + grid -> Fahrzeug, HA-style triangle, LIVE POWER.
+// Nodes show instantaneous kW: Fahrzeug = charging_power (r_lse) / r_dat cp;
+// grid = live house/grid power from the r_dca meter (p1+p2+p3); Solar = live
 // solar surplus AVAILABLE (r_lse active_feature.surplus_power). Lines animate
-// only while charging. The "Since plugged in" footer shows the cumulative
+// only while charging. The "Seit Ladeanschluss" footer shows the cumulative
 // green (solar USED) vs grid energy split — the app's "green" number.
 var _pfState={cp:null,en:null,house:null,conn:null,surplus:null,green:null,grid:null};
 // Car-connected from the r_dat status code — mirrors firmware carConnected().
 function _carConn(st){if(window._zentri)return st>=1&&st<=4;return st===1||st===2||st===3||st===4||st===5||st===8||st===10||st===11||st===12||st===13||st===15||st===18}
 // Flowing-dash animation: scrolls the stroke-dashoffset negatively so
-// dashes appear to march Grid->Charger->Vehicle. Speed scales with
+// dashes appear to march grid->Charger->Fahrzeug. Speed scales with
 // the actual charging power so visually-faster = more kW. Capped so
 // even at 11 kW the animation is still readable, not strobing. Uses
 // Web Animations API (well-supported in Chrome 83+, the head-unit
@@ -1476,7 +1503,7 @@ function _pfAnimate(el,on,kw){
     el._anim.cancel();el._anim=null;el._animDur=0;
   }
 }
-// Battery-fill cycling: 3 cells fade in then reset, giving the vehicle
+// Battery-fill cycling: 3 cells fade in then reset, giving the Fahrzeug
 // a "receiving charge" pulse. Frame-loop kept lightweight (~4 fps) so
 // the head-unit WebView doesn't burn CPU on the dashboard.
 var _pfBattTimer=null,_pfBattFrame=0;
@@ -1501,12 +1528,11 @@ function _pfRender(){
   function _kw(v){return (typeof v==='number')?v.toFixed(2)+' kW':'--'}
   var charging=(typeof cp==='number'&&cp>0.05);
   // Live split of the car's draw (#10), shown like the Wallbox app: while
-  // charging, Solar = solar INTO the car and Grid = grid INTO the car. Surplus
+  // charging, Solar = solar INTO the car and grid = grid INTO the car. Surplus
   // is the solar AVAILABLE incl. what the car already takes, so solar covers
   // up to it and the grid the rest (same rule as wb_lse_split.h). Not charging:
-  // Solar = surplus available, Grid = live house import from the r_dca meter.
+  // Solar = surplus available, grid = live house import from the r_dca meter.
   var solarKw=charging?Math.min(cp,Math.max(0,sp||0)):0,gridKw=charging?Math.max(0,cp-Math.max(0,sp||0)):0;
-  _setText('pf-solar-kwh',charging?_kw(solarKw):_kw(sp));
   _setText('pf-grid-kwh',charging?_kw(gridKw):_kw(typeof h==='number'?Math.max(0,h/1000):null));
   _setText('pf-car-kwh',_kw(cp));                                   // live charge power
   _setText('pf-live','');
@@ -1520,11 +1546,11 @@ function _pfRender(){
   if(gl)gl.style.opacity=hasGrid?'1':'0';
   _pfAnimate(sl,hasSolar,cp);_pfAnimate(gl,hasGrid,cp);
   _pfBatteryAnimate(charging);
-  // Plug-in prompt: when the car isn't connected, swap the vehicle kW for a
-  // "Plug in" cue (mirrors the official app's connect-cable visual).
+  // Plug-in prompt: when the car isn't connected, swap the Fahrzeug kW for a
+  // "Bitte anschließen" cue (mirrors the official app's connect-cable visual).
   var conn=_pfState.conn,plug=document.getElementById('pf-plugin'),ck=document.getElementById('pf-car-kwh'),bat=document.getElementById('pf-battery');
-  // Unplugged reads as unplugged, not 'Since plugged in' (13 Dec 2026).
-  _setText('pf-car-label',conn===false?'Unplugged':'Vehicle');_setText('pf-session-label',conn===false?'Not plugged in':'Since plugged in');
+  // Nicht verbunden reads as Nicht verbunden, not 'Seit Ladeanschluss' (13 Dec 2026).
+  _setText('pf-car-label',conn===false?'Nicht verbunden':'Fahrzeug');_setText('pf-session-label',conn===false?'Nicht angeschlossen':'Seit Ladeanschluss');
   if(conn===false){if(plug)plug.style.display='';if(ck)ck.style.display='none';if(bat)bat.style.display='none'}
   else{if(plug)plug.style.display='none';if(ck)ck.style.display='';if(bat)bat.style.display=''}
 }
@@ -1533,7 +1559,7 @@ function _pfRender(){
 // values from the last poll. localStorage is also cleared so a page
 // reload doesn't rehydrate the corpse.
 function _clearLive(){
-  ['v-st','v-pw','v-cr','v-en','v-mc','v-lk','v-oc','v-vt','v-gp','pf-solar-kwh','pf-grid-kwh','pf-car-kwh','pf-session'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--'});
+  ['v-st','v-pw','v-cr','v-en','v-mc','v-lk','v-oc','v-vt','v-gp','pf-grid-kwh','pf-car-kwh','pf-session'].forEach(function(id){var el=document.getElementById(id);if(el)el.textContent='--'});
   _pfState.cp=null;_pfState.en=null;_pfState.house=null;_pfState.conn=null;_pfState.surplus=null;_pfState.green=null;_pfState.grid=null;_pfRender();
   var pb=document.getElementById('paused-banner');if(pb)pb.style.display='none';
   var cr=document.getElementById('charge-reminder');if(cr)cr.style.display='none';
@@ -1556,7 +1582,7 @@ var _curTimer=null;
 function setCurrent(v){if(_curTimer)clearTimeout(_curTimer);_curTimer=setTimeout(function(){toast('Setting '+v+'A','info');fetch('/api/command?action=current&value='+v).then(function(x){return x.json()}).then(function(d){if(d.error)toast(d.error,'error');else toast('Max current set to '+v+'A','success');setTimeout(P,1000)}).catch(function(e){toast('Error: '+e,'error')})},300)}
 document.getElementById('ld').style.display='none';document.getElementById('pg').style.display='block';
 P();setInterval(P,10000);
-// r_lse (live-session solar/grid split) feeds the Energy Flow triangle.
+// r_lse (live-session solar/grid split) feeds the Energiefluss triangle.
 // Separate from P() because P() early-returns when the WS is open (r_lse is
 // not a WS push), and staggered + slower so it doesn't pile onto the
 // /api/command token bucket. charging_power overrides the r_dat cp live.
@@ -1610,13 +1636,13 @@ function loadNextChargeScheds(){
 // visible via the stats grid; only the grid-dependent bits hide.
 function applyMeterCapability(meter){
   var noMeter=(meter===false);
-  // No meter: keep the Energy Flow card — the Vehicle node still shows the
+  // No meter: keep the Energiefluss card — the Fahrzeug node still shows the
   // (derived) charge power, which is meter-independent (e.g. original Pulsar).
   // Only hide the meter-dependent bits: the Solar branch (no Eco-Smart without
-  // a meter) and the Mains Voltage / House Power stat cells. Grid -> Vehicle
+  // a meter) and the Mains Voltage / House Power stat cells. grid -> Fahrzeug
   // still conveys charging. (Previously the whole card hid — #129 — which
   // wrongly dropped the charge-power visual on meter-less chargers.)
-  ['cell-vt','cell-gp','pf-node-solar','pf-guide-solar','pf-solar-line'].forEach(function(id){
+  ['cell-vt','cell-gp','pf-guide-solar','pf-solar-line'].forEach(function(id){
     var el=document.getElementById(id);if(el)el.style.display=noMeter?'none':'';
   });
 }
@@ -1635,7 +1661,7 @@ function updateChargeReminder(s){
   var plug=lead>0&&s.car_connected===false&&nsc&&(nsc-now)<=lead*60;
   if(plug){
     b.style.background='rgba(239,68,68,.10)';b.style.border='1px solid rgba(239,68,68,.35)';b.style.color='#ef4444';
-    b.innerHTML='&#x1F50C; <strong>Not plugged in</strong> — scheduled charge '+(nsc?'at '+fmtCharge(nsc):'due soon')+'. Connect the cable so it can start.';
+    b.innerHTML='&#x1F50C; <strong>Nicht angeschlossen</strong> — scheduled charge '+(nsc?'at '+fmtCharge(nsc):'due soon')+'. Connect the cable so it can start.';
     b.style.display='block';
   }else if(nsc){
     b.style.background='rgba(59,130,246,.08)';b.style.border='1px solid rgba(59,130,246,.25)';b.style.color='var(--text2)';
@@ -1648,6 +1674,87 @@ function updateChargeReminder(s){
 loadNotifs();setInterval(loadNotifs,60000);
 updateBleHealth();setInterval(updateBleHealth,15000);
 loadNextChargeScheds();setInterval(loadNextChargeScheds,600000);  // schedules for the local next-charge calc; refresh slowly
+function updateConnectionStatus(id, valid, offline) {
+    const el = document.getElementById(id);
+    if (!el) return;
+
+    el.style.fontWeight = '600';
+    el.style.color = offline ? '#dc3545' :
+        valid ? '#22a06b' : '#f59e0b';
+
+    el.textContent = offline
+        ? '\u2716 Verbindung unterbrochen'
+        : valid
+        ? '\u2714 Verbunden'
+        : '\u26A0 Keine aktuellen Daten';
+}
+function updateSocBar(prefix, soc, remaining, total, valid) {
+  const bar = document.getElementById(prefix + '-soc-bar');
+  const info = document.getElementById(prefix + '-soc-info');
+
+  if (!bar || !info) return;
+
+  if (!valid || !Number.isFinite(soc) || soc < 0 || soc > 100) {
+    bar.style.width = '100%';
+    bar.style.background = '#888';
+    info.textContent = 'Keine aktuellen Daten';
+    return;
+  }
+
+  bar.style.width = soc + '%';
+  bar.style.background =
+    soc >= 50 ? '#22a06b' :
+    soc >= 20 ? '#f59e0b' : '#dc3545';
+
+  info.textContent =
+    (prefix === 'e3dc' ? 'Ca. ' : '') +
+    (remaining / 1000).toFixed(2) + ' / ' +
+    (total / 1000).toFixed(2) + ' kWh' +
+    (soc === 100 ? ' \u2714' : '');
+}
+    function updateTotalStorage(d) {
+  const valid = d && d.e3dc_valid && d.marstek_valid
+    && Number.isFinite(d.e3dc_soc)
+    && d.e3dc_soc >= 0 && d.e3dc_soc <= 100
+    && Number.isFinite(d.marstek_capacity)
+    && Number.isFinite(d.marstek_rated)
+    && d.marstek_rated > 0
+    && d.marstek_capacity >= 0
+    && d.marstek_capacity <= d.marstek_rated;
+
+  const set = (id, value) => {
+    document.getElementById(id).textContent = value;
+  };
+
+  if (!valid) {
+    updateConnectionStatus('total-status', false, false);
+    set('total-soc', '--');
+    set('total-e3dc', '--');
+    set('total-marstek', '--');
+    set('total-free', '--');
+    updateSocBar('total', 0, 0, 0, false);
+    return;
+  }
+
+  const e3dc = d.e3dc_soc * 65;
+  const marstek = d.marstek_capacity;
+  const total = 6500 + d.marstek_rated;
+  const remaining = e3dc + marstek;
+  const soc = remaining / total * 100;
+
+  const kwh = v => (v / 1000).toFixed(2) + ' kWh';
+
+  updateConnectionStatus('total-status', true, false);
+  set('total-soc', Math.round(soc) + ' %');
+  set('total-e3dc', 'Ca. ' + kwh(e3dc));
+  set('total-marstek', kwh(marstek));
+  set('total-free', 'Ca. ' + kwh(total - remaining));
+
+  updateSocBar('total', soc, remaining, total, true);
+
+  const info = document.getElementById('total-soc-info');
+  info.textContent = 'Ca. ' + info.textContent;
+}
 async function updateE3DC() {
   const fields = ['pv', 'house', 'grid', 'battery', 'soc'];
   try {
@@ -1657,8 +1764,28 @@ async function updateE3DC() {
     });
     if (!response.ok) throw new Error('HTTP');
     const d = await response.json();
-    document.getElementById('marstek-status').textContent =
-      d.marstek_valid ? 'Marstek verbunden' : 'Keine aktuellen Daten';
+    _setText('pf-solar-kwh',
+  d.e3dc_valid && Number.isFinite(d.e3dc_pv)
+    ? (d.e3dc_pv / 1000).toFixed(2) + ' kW'
+    : '--'
+);
+    updateTotalStorage(d);
+    updateSocBar(
+  'e3dc',
+  d.e3dc_soc,
+  d.e3dc_soc * 65,
+  6500,
+  d.e3dc_valid
+);
+
+updateSocBar(
+  'marstek',
+  d.marstek_soc,
+  d.marstek_capacity,
+  d.marstek_rated,
+  d.marstek_valid
+);
+    updateConnectionStatus('marstek-status', d.marstek_valid, false);
 
     const marstekUnits = {
       soc: ' %',
@@ -1679,8 +1806,7 @@ async function updateE3DC() {
     });
 
 
-    document.getElementById('e3dc-status').textContent =
-      d.e3dc_valid ? 'E3/DC verbunden' : 'Keine aktuellen Daten';
+    updateConnectionStatus('e3dc-status', d.e3dc_valid, false);
 
     fields.forEach(function(k) {
       const v = d['e3dc_' + k];
@@ -1690,8 +1816,13 @@ async function updateE3DC() {
           : '--';
     });
   } catch (e) {
-       document.getElementById('marstek-status').textContent =
-      'Verbindung unterbrochen';
+   updateTotalStorage(null);
+   _setText('pf-solar-kwh', '--');
+   updateConnectionStatus('e3dc-status', false, true);
+updateConnectionStatus('marstek-status', false, true);
+updateConnectionStatus('total-status', false, true);
+   updateSocBar('e3dc', 0, 0, 6500, false);
+updateSocBar('marstek', 0, 0, 5120, false);
 
     ['soc', 'power', 'temp', 'capacity', 'rated',
      'charged', 'discharged'].forEach(function(k) {
@@ -1699,8 +1830,6 @@ async function updateE3DC() {
     });
 
 
-    document.getElementById('e3dc-status').textContent =
-      'Verbindung unterbrochen';
     fields.forEach(function(k) {
       document.getElementById('e3dc-' + k).textContent = '--';
     });
@@ -1940,7 +2069,7 @@ function localToUtc(hhmm){
   return ('0'+uh).slice(-2)+('0'+um).slice(-2);
 }
 function Q(m,l){var ap=document.querySelector('.tab-panel.active');var r=ap?ap.querySelector('[id^=qr]'):null;if(!r)r=document.getElementById('qr');if(!r){toast('No result panel found','error');return}r.style.display='block';r.innerHTML="<span class='spinner'></span>"+l+"...";var doFetch=function(){fetch('/api/command?action=bapi&met='+m+'&par=null',{signal:AbortSignal.timeout(15000)}).then(function(x){return x.json()}).then(function(d){if(d.error){r.innerHTML='<span style="color:var(--danger)">'+d.error+'</span>';return}r.innerHTML=F(m,l,d.r||d)}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+(e.message||e)+'</span>'})};if(m==='r_schs'&&tzReady){tzReady.then(doFetch)}else{doFetch()}}
-function F(m,l,r){var h="<div style='font-weight:600;color:var(--accent);margin-bottom:6px'>"+l+"</div>";if(m==='gwsta'){var s={0:'Disconnected',1:'Connected',2:'Connecting'};h+=row('WiFi',s[r]||'Code '+r)}else if(m==='r_ses'){h+=row('Last Session',r.last);h+=row('Total Sessions',r.size)}else if(m==='r_schs'){var sc=r.schedules||r;if(!Array.isArray(sc)){h+=row('Schedules','None');return h}sc.forEach(function(s,i){var ds='';for(var b=0;b<7;b++)if(s.days&(1<<b))ds+=DAYS[b]+' ';h+="<div style='background:var(--bg);border-radius:8px;padding:8px;margin:4px 0'><div style='display:flex;justify-content:space-between'><b>Schedule "+(i+1)+"</b><span class='badge "+(s.enabled?'badge-success':'badge-warning')+"'>"+(s.enabled?'Active':'Off')+"</span></div>";h+=row('Time',utcToLocal(s.start)+' - '+utcToLocal(s.stop));h+=row('Days',ds.trim()||'None');h+=row('Power Limit',(s.mcr<=1||s.mcr>=(window._chgCeil||32))?'No limit':s.mcr+' A');if(s.target&&s.target.type==1)h+=row('Energy Limit',(s.target.value/1000)+' kWh');else h+=row('Energy Limit','No limit');h+="</div>"});if(!sc.length)h+=row('Schedules','None')}else if(m==='r_dca'){if(typeof r==='object'){h+=row('Voltage L1',r.v1+' V');if(r.v2)h+=row('Voltage L2',r.v2+' V');if(r.v3)h+=row('Voltage L3',r.v3+' V');h+=row('Power L1',r.p1+' W');if(r.p2)h+=row('Power L2',r.p2+' W');if(r.p3)h+=row('Power L3',r.p3+' W');h+=row('Current L1',(r.c1/10).toFixed(1)+' A');if(r.c2)h+=row('Current L2',(r.c2/10).toFixed(1)+' A');if(r.c3)h+=row('Current L3',(r.c3/10).toFixed(1)+' A');h+=row('Total Energy',(r.e/1000).toFixed(1)+' kWh')}else{h+=row('Energy Meter',''+r)}}else if(m==='g_alo'){if(typeof r==='object'){h+=row('Auto Lock',r.enabled?'Enabled':'Disabled');if(r.time)h+=row('Lock After',r.time+' seconds')}else{h+=row('Auto Lock',r?'Enabled':'Disabled')}}else if(m==='g_ecos'){var em={0:'Eco (Solar + Grid)',1:'Full Green (Solar Only)'};if(typeof r==='object'){h+=row('Status',r.ese?'Active':'Inactive');h+=row('Mode',r.ese?(em[r.esm]||'Mode '+r.esm):'Off');h+=row('Solar Power Target',r.esp+'%')}else{h+=row('Eco Smart',em[r]||''+r)}}else if(m==='g_phsw'){if(typeof r==='object'){h+=row('Phase Switch',r.enabled?'Enabled':'Disabled')}else{h+=row('Phase Switch',r?'Enabled':'Disabled')}}else if(m==='read_pin'){if(typeof r==='object'){h+=row('BLE PIN',r.pin||'Not set');h+=row('PIN Version',r.version||'None')}else{h+=row('BLE PIN',''+r)}}else if(m==='r_hsh'){h+=row('ICP Max Current',r+'A')}else if(m==='g_psh'){if(typeof r==='object'){h+=row('Dynamic Power Sharing',r.dyps?'Enabled':'Disabled');h+=row('Max Power Per Charger',r.mcpp?r.mcpp+'W':'Unlimited');h+=row('Min Current',r.minI+'A');h+=row('Chargers in Group',r.nchg)}else{var ps={0:'Disabled',1:'Enabled',2:'Active'};h+=row('Power Sharing',ps[r]||''+r)}}else if(m==='g_tzn'){h+=row('Timezone',r.timezone||r)}else{h+="<pre style='margin:0;white-space:pre-wrap;font-size:.82em'>"+JSON.stringify(r,null,2)+"</pre>"}return h}
+function F(m,l,r){var h="<div style='font-weight:600;color:var(--accent);margin-bottom:6px'>"+l+"</div>";if(m==='gwsta'){var s={0:'Disconnected',1:'Connected',2:'Connecting'};h+=row('WiFi',s[r]||'Code '+r)}else if(m==='r_ses'){h+=row('Last Session',r.last);h+=row('Total Sessions',r.size)}else if(m==='r_schs'){var sc=r.schedules||r;if(!Array.isArray(sc)){h+=row('Schedules','None');return h}sc.forEach(function(s,i){var ds='';for(var b=0;b<7;b++)if(s.days&(1<<b))ds+=DAYS[b]+' ';h+="<div style='background:var(--bg);border-radius:8px;padding:8px;margin:4px 0'><div style='display:flex;justify-content:space-between'><b>Schedule "+(i+1)+"</b><span class='badge "+(s.enabled?'badge-success':'badge-warning')+"'>"+(s.enabled?'Active':'Off')+"</span></div>";h+=row('Time',utcToLocal(s.start)+' - '+utcToLocal(s.stop));h+=row('Days',ds.trim()||'None');h+=row('Power Limit',(s.mcr<=1||s.mcr>=(window._chgCeil||32))?'No limit':s.mcr+' A');if(s.target&&s.target.type==1)h+=row('Energy Limit',(s.target.value/1000)+' kWh');else h+=row('Energy Limit','No limit');h+="</div>"});if(!sc.length)h+=row('Schedules','None')}else if(m==='r_dca'){if(typeof r==='object'){h+=row('Voltage L1',r.v1+' V');if(r.v2)h+=row('Voltage L2',r.v2+' V');if(r.v3)h+=row('Voltage L3',r.v3+' V');h+=row('Power L1',r.p1+' W');if(r.p2)h+=row('Power L2',r.p2+' W');if(r.p3)h+=row('Power L3',r.p3+' W');h+=row('Current L1',(r.c1/10).toFixed(1)+' A');if(r.c2)h+=row('Current L2',(r.c2/10).toFixed(1)+' A');if(r.c3)h+=row('Current L3',(r.c3/10).toFixed(1)+' A');h+=row('Total Energy',(r.e/1000).toFixed(1)+' kWh')}else{h+=row('Energy Meter',''+r)}}else if(m==='g_alo'){if(typeof r==='object'){h+=row('Auto Lock',r.enabled?'Enabled':'Disabled');if(r.time)h+=row('Lock After',r.time+' seconds')}else{h+=row('Auto Lock',r?'Enabled':'Disabled')}}else if(m==='g_ecos'){var em={0:'Eco (Solar + grid)',1:'Full Green (Solar Only)'};if(typeof r==='object'){h+=row('Status',r.ese?'Active':'Inactive');h+=row('Mode',r.ese?(em[r.esm]||'Mode '+r.esm):'Off');h+=row('Solar Power Target',r.esp+'%')}else{h+=row('Eco Smart',em[r]||''+r)}}else if(m==='g_phsw'){if(typeof r==='object'){h+=row('Phase Switch',r.enabled?'Enabled':'Disabled')}else{h+=row('Phase Switch',r?'Enabled':'Disabled')}}else if(m==='read_pin'){if(typeof r==='object'){h+=row('BLE PIN',r.pin||'Not set');h+=row('PIN Version',r.version||'None')}else{h+=row('BLE PIN',''+r)}}else if(m==='r_hsh'){h+=row('ICP Max Current',r+'A')}else if(m==='g_psh'){if(typeof r==='object'){h+=row('Dynamic Power Sharing',r.dyps?'Enabled':'Disabled');h+=row('Max Power Per Charger',r.mcpp?r.mcpp+'W':'Unlimited');h+=row('Min Current',r.minI+'A');h+=row('Chargers in Group',r.nchg)}else{var ps={0:'Disabled',1:'Enabled',2:'Active'};h+=row('Power Sharing',ps[r]||''+r)}}else if(m==='g_tzn'){h+=row('Timezone',r.timezone||r)}else{h+="<pre style='margin:0;white-space:pre-wrap;font-size:.82em'>"+JSON.stringify(r,null,2)+"</pre>"}return h}
 function showTimezone(){E('tz')}
 function saveTz(){var tz=document.getElementById('tz-select').value;var p=JSON.stringify({timezone:tz});toast('Saving timezone...','info');fetch('/api/command?action=bapi&met=s_tzn&par='+encodeURIComponent(p),{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){if(d.error){toast(d.error,'error')}else{CHARGER_TZ=tz;toast('Timezone set to '+tz,'success')}}).catch(function(e){toast('Error: '+e.message,'error')})}
 function E(type){var ap=document.querySelector('.tab-panel.active');var r=ap?ap.querySelector('[id^=qr]'):null;if(!r)return;r.style.display='block';var h='';if(type==='autolock'){h="<h2>&#x1F510; Auto Lock</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_alo&par=null',{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){
@@ -1951,7 +2080,7 @@ if(d.r&&typeof d.r==='object'){en=d.r.enabled?true:false;tm=(typeof d.r.time==='
 else if(typeof d.r==='number'){simple=true;en=d.r>0;tm=d.r>0?d.r:60;}
 else{r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn’t read Auto Lock state. <button class="btn btn-outline" style="padding:4px 10px;margin-top:6px" onclick=\'E("autolock")\'>Retry</button></div>';return}
 r.innerHTML="<h2>&#x1F510; Auto Lock</h2>"+row('Current state',en?'Enabled':'Disabled')+(simple?"<p class='help'>Older firmware: a single value is sent (minutes; 0 = off).</p>":"")+"<label style='margin-top:12px'>Enabled</label><select id='al-en'><option value='0'"+(en?'':' selected')+">Disabled</option><option value='1'"+(en?' selected':'')+">Enabled</option></select><label>Lock After "+(simple?'(minutes)':'(seconds)')+"</label><input type='number' id='al-time' value='"+tm+"' min='1' max='600'><input type='hidden' id='al-simple' value='"+(simple?'1':'0')+"'><div class='row' style='margin-top:10px'><button class='btn btn-success' onclick='saveAutoLock()'>Save</button></div><div id='al-result' style='display:none;margin-top:10px'></div>"
-}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='ocpp'){h="<h2>&#x1F517; OCPP</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_ocpp&par=null',{signal:AbortSignal.timeout(12000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read OCPP state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("ocpp")\'>Retry</button></div>';return}var o=d.r;r.innerHTML="<h2>&#x1F517; OCPP Configuration</h2><label>Server URL</label><input id='ocpp-url' value='"+(o.u||'')+"' placeholder='ws://server:9000'><div class='row'><div><label>Charger ID</label><input id='ocpp-id' value='"+(o.chid||'')+"'></div><div><label>Password</label><input id='ocpp-pw' type='password' value='"+(o.pw||'')+"'></div></div><label>Enabled</label><select id='ocpp-en'><option value='0'"+(o.e?'':' selected')+">Disabled</option><option value='1'"+(o.e?' selected':'')+">Enabled</option></select><button class='btn btn-success' style='margin-top:10px' onclick='saveOcpp()'>Save OCPP</button><div id='ocpp-result' style='display:none;margin-top:10px'></div>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='eco'){h="<h2>&#x2600; Eco Smart</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_ecos&par=null',{signal:AbortSignal.timeout(12000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read current Eco Smart state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("eco")\'>Retry</button></div>';return}var o=d.r;var esm=(typeof o.esm==='number')?o.esm:0;var esp=(typeof o.esp==='number')?o.esp:50;var ese=o.ese?true:false;var modes=[{v:'off',t:'Disabled'},{v:'green',t:'Full Green (Solar Only)'},{v:'eco',t:'Eco Smart (Solar + Grid)'}];var cur=(!ese)?'off':(esm===1?'green':'eco');var opts='';modes.forEach(function(m){opts+="<option value='"+m.v+"'"+(m.v===cur?' selected':'')+">"+m.t+"</option>"});r.innerHTML="<h2>&#x2600; Eco Smart</h2>"+row('Current state',ese?'Active':'Inactive')+"<label style='margin-top:12px'>Mode</label><select id='eco-mode'>"+opts+"</select><label>Solar Power Target (%)</label><input type='number' id='eco-esp' value='"+esp+"' min='0' max='100'><p class='help'>Eco Smart uses solar surplus. Full Green only charges from solar.</p><button class='btn btn-success' style='margin-top:10px' onclick='saveEco()'>Save</button><div id='eco-result' style='display:none;margin-top:10px'></div>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='tz'){h="<h2>&#x1F30D; Timezone</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_tzn&par=null',{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'||!d.r.timezone){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read timezone. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("tz")\'>Retry</button></div>';return}var tz=d.r.timezone;CHARGER_TZ=tz;var opts='';var zones=['Australia/Sydney','Australia/Melbourne','Australia/Brisbane','Australia/Adelaide','Australia/Perth','Australia/Darwin','Australia/Hobart','Asia/Tokyo','Asia/Shanghai','Asia/Singapore','Asia/Kolkata','Asia/Dubai','Europe/London','Europe/Paris','Europe/Berlin','America/New_York','America/Chicago','America/Los_Angeles','America/Toronto','Pacific/Auckland','UTC'];zones.forEach(function(z){opts+="<option value='"+z+"'"+(z===tz?' selected':'')+">"+z.replace('_',' ')+"</option>"});r.innerHTML="<h2>&#x1F30D; Timezone</h2>"+row('Current',tz)+"<label style='margin-top:12px'>Change To</label><select id='tz-select'>"+opts+"</select><button class='btn btn-success' style='margin-top:10px' onclick='saveTz()'>Save</button><div id='tz-result' style='display:none;margin-top:10px'></div>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='phasesw'){h="<h2>&#x1F504; Phase Switch</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_phsw&par=null',{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read Phase Switch state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("phasesw")\'>Retry</button></div>';return}var en=d.r.enabled?true:false;r.innerHTML="<h2>&#x1F504; Phase Switch</h2>"+row('Current state',en?'Enabled':'Disabled')+"<label style='margin-top:12px'>Enabled</label><select id='phsw-en'><option value='0'"+(en?'':' selected')+">Disabled</option><option value='1'"+(en?' selected':'')+">Enabled</option></select><p class='help'>Auto-switches between 1 and 3 phase based on solar surplus.</p><button class='btn btn-success' style='margin-top:10px' onclick='savePhaseSw()'>Save</button>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='halo'){h="<h2>&#x1F4A1; Halo LED</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_halocfg&par=null',{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read Halo state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("halo")\'>Retry</button></div>';return}var o=d.r;var bright=(typeof o.bright==='number')?o.bright:100;var mode=(typeof o.mode==='number')?o.mode:1;var ts=(typeof o.time_s==='number')?o.time_s:10;r.innerHTML="<h2>&#x1F4A1; Halo LED</h2>"+row('Current',(mode?'Standby on':'Standby off')+' \u00B7 '+bright+'%')+"<label style='margin-top:12px'>Standby</label><select id='halo-m'><option value='1'"+(mode===1?' selected':'')+">On (dim when idle)</option><option value='0'"+(mode===0?' selected':'')+">Off (always bright)</option></select><label>Brightness (%)</label><input type='range' id='halo-b' min='0' max='100' value='"+bright+"' oninput=\"document.getElementById('halo-bv').textContent=this.value+'%'\"><div id='halo-bv' style='text-align:center;margin-top:-4px;color:var(--text3);font-size:.85em'>"+bright+"%</div><label>Standby Timeout (seconds)</label><input type='number' id='halo-t' value='"+ts+"' min='0' max='3600'><p class='help'>How long to wait before dimming when standby is on.</p><button class='btn btn-success' style='margin-top:10px' onclick='saveHalo()'>Save</button>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='pin'){
+}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='ocpp'){h="<h2>&#x1F517; OCPP</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_ocpp&par=null',{signal:AbortSignal.timeout(12000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read OCPP state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("ocpp")\'>Retry</button></div>';return}var o=d.r;r.innerHTML="<h2>&#x1F517; OCPP Configuration</h2><label>Server URL</label><input id='ocpp-url' value='"+(o.u||'')+"' placeholder='ws://server:9000'><div class='row'><div><label>Charger ID</label><input id='ocpp-id' value='"+(o.chid||'')+"'></div><div><label>Password</label><input id='ocpp-pw' type='password' value='"+(o.pw||'')+"'></div></div><label>Enabled</label><select id='ocpp-en'><option value='0'"+(o.e?'':' selected')+">Disabled</option><option value='1'"+(o.e?' selected':'')+">Enabled</option></select><button class='btn btn-success' style='margin-top:10px' onclick='saveOcpp()'>Save OCPP</button><div id='ocpp-result' style='display:none;margin-top:10px'></div>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='eco'){h="<h2>&#x2600; Eco Smart</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_ecos&par=null',{signal:AbortSignal.timeout(12000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read current Eco Smart state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("eco")\'>Retry</button></div>';return}var o=d.r;var esm=(typeof o.esm==='number')?o.esm:0;var esp=(typeof o.esp==='number')?o.esp:50;var ese=o.ese?true:false;var modes=[{v:'off',t:'Disabled'},{v:'green',t:'Full Green (Solar Only)'},{v:'eco',t:'Eco Smart (Solar + grid)'}];var cur=(!ese)?'off':(esm===1?'green':'eco');var opts='';modes.forEach(function(m){opts+="<option value='"+m.v+"'"+(m.v===cur?' selected':'')+">"+m.t+"</option>"});r.innerHTML="<h2>&#x2600; Eco Smart</h2>"+row('Current state',ese?'Active':'Inactive')+"<label style='margin-top:12px'>Mode</label><select id='eco-mode'>"+opts+"</select><label>Solar Power Target (%)</label><input type='number' id='eco-esp' value='"+esp+"' min='0' max='100'><p class='help'>Eco Smart uses solar surplus. Full Green only charges from solar.</p><button class='btn btn-success' style='margin-top:10px' onclick='saveEco()'>Save</button><div id='eco-result' style='display:none;margin-top:10px'></div>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='tz'){h="<h2>&#x1F30D; Timezone</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_tzn&par=null',{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'||!d.r.timezone){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read timezone. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("tz")\'>Retry</button></div>';return}var tz=d.r.timezone;CHARGER_TZ=tz;var opts='';var zones=['Australia/Sydney','Australia/Melbourne','Australia/Brisbane','Australia/Adelaide','Australia/Perth','Australia/Darwin','Australia/Hobart','Asia/Tokyo','Asia/Shanghai','Asia/Singapore','Asia/Kolkata','Asia/Dubai','Europe/London','Europe/Paris','Europe/Berlin','America/New_York','America/Chicago','America/Los_Angeles','America/Toronto','Pacific/Auckland','UTC'];zones.forEach(function(z){opts+="<option value='"+z+"'"+(z===tz?' selected':'')+">"+z.replace('_',' ')+"</option>"});r.innerHTML="<h2>&#x1F30D; Timezone</h2>"+row('Current',tz)+"<label style='margin-top:12px'>Change To</label><select id='tz-select'>"+opts+"</select><button class='btn btn-success' style='margin-top:10px' onclick='saveTz()'>Save</button><div id='tz-result' style='display:none;margin-top:10px'></div>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='phasesw'){h="<h2>&#x1F504; Phase Switch</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_phsw&par=null',{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read Phase Switch state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("phasesw")\'>Retry</button></div>';return}var en=d.r.enabled?true:false;r.innerHTML="<h2>&#x1F504; Phase Switch</h2>"+row('Current state',en?'Enabled':'Disabled')+"<label style='margin-top:12px'>Enabled</label><select id='phsw-en'><option value='0'"+(en?'':' selected')+">Disabled</option><option value='1'"+(en?' selected':'')+">Enabled</option></select><p class='help'>Auto-switches between 1 and 3 phase based on solar surplus.</p><button class='btn btn-success' style='margin-top:10px' onclick='savePhaseSw()'>Save</button>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='halo'){h="<h2>&#x1F4A1; Halo LED</h2><div style='text-align:center'><span class='spinner'></span> Loading...</div>";r.innerHTML=h;fetch('/api/command?action=bapi&met=g_halocfg&par=null',{signal:AbortSignal.timeout(10000)}).then(function(x){return x.json()}).then(function(d){if(!d.r||typeof d.r!=='object'){r.innerHTML='<div style="color:var(--text3);text-align:center;padding:8px">Couldn\u2019t read Halo state. <button class=\'btn btn-outline\' style=\'padding:4px 10px;margin-top:6px\' onclick=\'E("halo")\'>Retry</button></div>';return}var o=d.r;var bright=(typeof o.bright==='number')?o.bright:100;var mode=(typeof o.mode==='number')?o.mode:1;var ts=(typeof o.time_s==='number')?o.time_s:10;r.innerHTML="<h2>&#x1F4A1; Halo LED</h2>"+row('Current',(mode?'Standby on':'Standby off')+' \u00B7 '+bright+'%')+"<label style='margin-top:12px'>Standby</label><select id='halo-m'><option value='1'"+(mode===1?' selected':'')+">On (dim when idle)</option><option value='0'"+(mode===0?' selected':'')+">Off (always bright)</option></select><label>Brightness (%)</label><input type='range' id='halo-b' min='0' max='100' value='"+bright+"' oninput=\"document.getElementById('halo-bv').textContent=this.value+'%'\"><div id='halo-bv' style='text-align:center;margin-top:-4px;color:var(--text3);font-size:.85em'>"+bright+"%</div><label>Standby Timeout (seconds)</label><input type='number' id='halo-t' value='"+ts+"' min='0' max='3600'><p class='help'>How long to wait before dimming when standby is on.</p><button class='btn btn-success' style='margin-top:10px' onclick='saveHalo()'>Save</button>"}).catch(function(e){r.innerHTML='<span style="color:var(--danger)">'+e.message+'</span>'});return}else if(type==='pin'){
   /* Bluetooth Passcode — two independent facts surfaced here:
        1. Gateway-stored value (cfg.blePin, masked via /api/status):
           what WE send when pairing.
@@ -2087,7 +2216,7 @@ function saveEco(){
      Both fixed here so the save actually persists. */
   /* Documented Wallbox eco_smart enum (#38): esm 0 = Eco (grid+solar),
      1 = Full Green. There is no esm 2 — the charger ignores it. The dropdown
-     carries semantic tokens ('off'/'green'/'eco') so "Solar + Grid" maps to
+     carries semantic tokens ('off'/'green'/'eco') so "Solar + grid" maps to
      esm 0, not the old invalid 2. */
   var mode=document.getElementById('eco-mode').value;
   var espEl=document.getElementById('eco-esp');
@@ -2103,7 +2232,7 @@ function saveEco(){
        path / issue #29). */
     sEco({ese:1,esm:0,esp:esp}).then(function(){return sEco({ese:0,esm:0,esp:esp})}).then(done).catch(err);
   }else{
-    var esm=(mode==='green')?1:0;   /* 'eco' (Solar + Grid) => esm 0 */
+    var esm=(mode==='green')?1:0;   /* 'eco' (Solar + grid) => esm 0 */
     sEco({ese:1,esm:esm,esp:esp}).then(done).catch(err);
   }
 }
@@ -3230,7 +3359,7 @@ String wb_buildConfigBody() {
     page += "<label>TX/Notify Char UUID (optional &mdash; leave blank for single-char Pulsar MAX)</label><input name='ble_txchr' value='" + cfg.bleTxChar + "' placeholder='Required for Pulsar Plus' style='font-size:12px;font-family:monospace'>";
     page += "<div class='row'><div><label>Status Poll (ms)</label><input name='poll_status' type='number' value='" + String(cfg.statusPollMs) + "'></div>";
     page += "<div><label>Realtime Poll (ms)</label><input name='poll_rt' type='number' value='" + String(cfg.realtimePollMs) + "'></div></div>";
-    page += "<div class='row'><div><label>Charge Reminder Lead (min)</label><input name='rem_lead' type='number' min='0' max='1440' value='" + String(cfg.reminderLeadMin) + "'><p class='help' style='margin:4px 0 0'>Minutes before a scheduled charge to flag \"not plugged in\". 0 disables.</p></div><div></div></div>";
+    page += "<div class='row'><div><label>Charge Reminder Lead (min)</label><input name='rem_lead' type='number' min='0' max='1440' value='" + String(cfg.reminderLeadMin) + "'><p class='help' style='margin:4px 0 0'>Minutes before a scheduled charge to flag \"Nicht angeschlossen\". 0 disables.</p></div><div></div></div>";
     // Mains voltage — used to derive charge power from phase currents on the
     // original/Zentri Pulsar, which doesn't report power directly (#12).
     {
@@ -4301,7 +4430,7 @@ function renderDays(sessions){
       var sEnd=s.dur?fmtTime(chgEndOf(s)):'?';
       var sDur=fmtDur(s.dur||0);
       var sKwh=((s.en||0)/1000).toFixed(2);
-      var sOut=(s.stop&&s.stop>=s.ts)?" \u00B7 unplugged "+fmtTime(s.stop)+(dayOf(s.stop)!==dayOf(s.ts)?" "+dayLabelOf(s.stop):""):"";
+      var sOut=(s.stop&&s.stop>=s.ts)?" \u00B7 Nicht verbunden "+fmtTime(s.stop)+(dayOf(s.stop)!==dayOf(s.ts)?" "+dayLabelOf(s.stop):""):"";
       detail+="<div style='display:flex;justify-content:space-between;padding:6px 4px;border-top:1px solid var(--border);font-size:.8em'><div><div>"+sStart+" \u2013 "+sEnd+"</div><div style='color:var(--text3);font-size:.92em;margin-top:2px'>#"+s.id+" \u00B7 "+sDur+" charging"+sOut+"</div></div><div style='text-align:right'><div style='font-weight:500'>"+sKwh+" kWh</div>"+(TARIFF&&TARIFF.enabled?"<div style='font-size:.75em;color:#22c55e'>"+fmt$(costOf(s))+"</div>":"")+"</div></div>";
     });
     html+="<div style='background:var(--bg);border-radius:8px;padding:10px;margin:4px 0;cursor:pointer;user-select:none' onclick='toggleDay("+i+")'>"+
@@ -4403,9 +4532,9 @@ function exportCsv(){
   var arr=Object.keys(cache.s||{}).map(function(k){return cache.s[k]});
   if(!arr.length){toast('No sessions to export','info');return}
   arr.sort(function(a,c){return (a.ts||0)-(c.ts||0)});
-  // Start = plug-in; Charging end = start + charging time; Unplugged = r_log stop
+  // Start = plug-in; Charging end = start + charging time; Nicht verbunden = r_log stop
   // (the Wallbox portal's End). A session with no energy or time gets 0, not a blank.
-  var rows=[['Session ID','Date','Start','Charging end','Unplugged','Duration (min)','Energy (kWh)','Cost']];
+  var rows=[['Session ID','Date','Start','Charging end','Nicht verbunden','Duration (min)','Energy (kWh)','Cost']];
   var fmtT=function(d){try{return d.toLocaleTimeString(undefined,{timeZone:CHARGER_TZ,hour:'2-digit',minute:'2-digit',hour12:false})}catch(e){return d.toLocaleTimeString()}};
   var fmtD=function(d){try{return d.toLocaleDateString('en-CA',{timeZone:CHARGER_TZ})}catch(e){return d.toLocaleDateString('en-CA')}};
   arr.forEach(function(s){

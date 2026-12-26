@@ -9,7 +9,7 @@ namespace {
 
   constexpr uint16_t PORT = 30000;
   constexpr uint32_t POLL_MS = 3000;
-  constexpr uint32_t TIMEOUT_MS = 2000;
+  constexpr uint32_t TIMEOUT_MS = 3000;
   constexpr uint32_t VALID_MS = 15000;
 
   WiFiUDP udp;
@@ -25,6 +25,7 @@ namespace {
   uint32_t lastEnergy = 0;
   uint32_t requestId = 0;
 
+  uint8_t retryCount = 0;
   bool askBattery = true;
   bool requestedBattery = true;
 
@@ -87,8 +88,7 @@ namespace {
       return;
     }
 
-    pending = false;
-
+  
     JsonObject result =
       doc["result"].as<JsonObject>();
 
@@ -99,14 +99,12 @@ namespace {
           !result["bat_temp"].is<float>() ||
           !result["bat_capacity"].is<float>() ||
           !result["rated_capacity"].is<float>()) {
-        batteryValid = false;
         return;
       }
 
       int newSoc = result["soc"].as<int>();
 
       if (newSoc < 0 || newSoc > 100) {
-        batteryValid = false;
         return;
       }
 
@@ -122,7 +120,6 @@ namespace {
       if (!result["ongrid_power"].is<int32_t>() ||
           !result["total_grid_input_energy"].is<uint32_t>() ||
           !result["total_grid_output_energy"].is<uint32_t>()) {
-        energyValid = false;
         return;
       }
 
@@ -133,6 +130,8 @@ namespace {
       energyValid = true;
       lastEnergy = millis();
     }
+    pending = false;
+    retryCount = 0;  
   }
 }
 
@@ -149,6 +148,7 @@ namespace wb_marstek {
 
       started = false;
       pending = false;
+      retryCount = 0;
       batteryValid = false;
       energyValid = false;
       return;
@@ -163,8 +163,15 @@ namespace wb_marstek {
 
     uint32_t now = millis();
 
-    if (pending && now - sentAt >= TIMEOUT_MS) {
-      pending = false;
+   if (pending && now - sentAt >= TIMEOUT_MS) {
+    pending = false;
+
+    if (retryCount < 2) {
+        retryCount++;
+        askBattery = requestedBattery;
+    } else {
+        retryCount = 0;
+    }
     }
 
     if (!pending && now - lastPoll >= POLL_MS) {
